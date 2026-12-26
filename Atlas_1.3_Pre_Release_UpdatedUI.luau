@@ -4,6 +4,271 @@ SPDX-License-Identifier: AGPL-3.0-only
 Licensed strictly under GNU AGPL version 3 (no later version).
 Provided without warranty; see LICENSE.
 ]]
+--[[ ATLAS_KEY_GATE_BEGIN ]]
+local __atlasKeyGate = (function()
+-- Atlas Honey • local access prompt. Only the waiting caller can continue.
+return function()
+    local KEY = "FREE_KEY_ATLAS_honey1249"
+    local LINK = "https://lootdest.org/s?0IFvQjsE"
+    local NAME = "AtlasHoneyKeyGate"
+    local screen, owner
+    local connections, tweens = {}, {}
+
+    local function on(signal, callback)
+        table.insert(connections, signal:Connect(callback))
+    end
+
+    local function clearPrevious(host)
+        if not host then return end
+        for _, old in ipairs(host:GetChildren()) do
+            if old.Name == NAME and old:IsA("ScreenGui") and old:GetAttribute("AtlasLocalUI") == true then
+                old:Destroy()
+            end
+        end
+    end
+
+    local function mounted()
+        return screen.Parent == owner and screen.Enabled and screen:IsDescendantOf(game)
+    end
+
+    local function mount()
+        -- Check every available host, even if the preferred one changed since last run.
+        local hosts = {}
+        local function candidate(resolve)
+            pcall(function()
+                local host = resolve()
+                if host and host:IsA("ScreenGui") then
+                    pcall(clearPrevious, host)
+                    host = host.Parent
+                end
+                if host and not host:IsA("ScreenGui") and not table.find(hosts, host) then
+                    table.insert(hosts, host)
+                    pcall(clearPrevious, host)
+                end
+            end)
+        end
+        candidate(function()
+            local player = game:GetService("Players").LocalPlayer
+            return player and player:FindFirstChildOfClass("PlayerGui")
+        end)
+        candidate(function() return game:GetService("CoreGui") end)
+        candidate(function() return gethui() end)
+        pcall(function() clearPrevious(game:GetService("CoreGui"):FindFirstChild("RobloxGui")) end)
+        for _, host in ipairs(hosts) do
+            owner = host
+            local ok, visible = pcall(function()
+                screen.Parent = host
+                return mounted()
+            end)
+            if ok and visible then return true end
+        end
+        return false
+    end
+
+    local function show()
+        screen = Instance.new("ScreenGui")
+        screen.Name = NAME
+        screen.ResetOnSpawn = false
+        screen.DisplayOrder = 100
+        screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        screen:SetAttribute("AtlasLocalUI", true)
+        if not mount() then return false end
+
+        local service = game:GetService("TweenService")
+        local function animate(node, properties, duration)
+            if tweens[node] then tweens[node]:Cancel() end
+            local info = TweenInfo.new(duration or 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            local tween = service:Create(node, info, properties)
+            tweens[node] = tween
+            tween:Play()
+        end
+        local function make(class, parent, props)
+            local node = Instance.new(class)
+            for key, value in pairs(props) do node[key] = value end
+            node.Parent = parent
+            return node
+        end
+        local function round(node, radius)
+            make("UICorner", node, {CornerRadius = UDim.new(0, radius)})
+        end
+        local function outline(node, color, transparency)
+            return make("UIStroke", node, {
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                Color = color, Thickness = 1, Transparency = transparency or 0,
+            })
+        end
+        local function frame(parent, name, position, size, color, radius)
+            local node = make("Frame", parent, {
+                Name = name, Position = position, Size = size, BorderSizePixel = 0,
+                BackgroundColor3 = color or Color3.new(0, 0, 0), BackgroundTransparency = color and 0 or 1,
+            })
+            if radius then round(node, radius) end
+            return node
+        end
+
+        local rgb, px = Color3.fromRGB, UDim2.fromOffset
+        local ink, panel, raised = rgb(9, 11, 16), rgb(20, 24, 33), rgb(32, 38, 50)
+        local white, muted, line = rgb(245, 247, 250), rgb(169, 179, 196), rgb(63, 72, 90)
+        local honey, danger, success = rgb(255, 190, 61), rgb(255, 122, 136), rgb(94, 222, 155)
+        local backdrop = frame(screen, "Backdrop", px(0, 0), UDim2.fromScale(1, 1), ink)
+        backdrop.Active = true
+        backdrop.BackgroundTransparency = 1
+        local stage = frame(backdrop, "Window", UDim2.new(0.5, 0, 0.5, 12), px(428, 296))
+        stage.AnchorPoint = Vector2.new(0.5, 0.5)
+        local scale = make("UIScale", stage, {Scale = 1})
+        for i = 3, 1, -1 do
+            local d = i * 4
+            local glow = frame(stage, "Glow", px(-d, -d), UDim2.new(1, 2*d, 1, 2*d), honey, 18 + d)
+            glow.BackgroundTransparency = 0.96 + i * 0.009
+        end
+        local card = frame(stage, "Card", px(0, 0), UDim2.fromScale(1, 1), panel, 18)
+        outline(card, honey, 0.69)
+        local body = frame(card, "Content", px(24, 0), UDim2.new(1, -48, 1, 0))
+        local function label(name, text, x, y, size, color, bold)
+            return make("TextLabel", body, {
+                Name = name, Text = text, AutoLocalize = false,
+                Position = px(x, y), Size = UDim2.new(1, -x, 0, size + 8),
+                BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
+                Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham, TextSize = size, TextColor3 = color,
+            })
+        end
+
+        -- Draw the Atlas mark with the same paths as the main window, without asset requests.
+        local mark = frame(body, "Atlas", px(-2, 20), px(44, 44))
+        local function path(points)
+            for i = 1, #points - 3, 2 do
+                local x, y, a, b = points[i], points[i+1], points[i+2], points[i+3]
+                local dx, dy = a - x, b - y
+                local seg = frame(mark, "Line", px((x+a)/2, (y+b)/2), px(math.sqrt(dx*dx+dy*dy)+1, 3), honey, 2)
+                seg.AnchorPoint = Vector2.new(0.5, 0.5)
+                seg.Rotation = math.deg(math.atan2(dy, dx))
+            end
+        end
+        path({5, 12, 22, 3, 39, 12, 39, 32, 32, 36, 22, 13, 12, 36, 5, 32, 5, 12})
+        path({16, 26, 28, 26})
+        path({19, 39, 22, 41, 25, 39})
+        label("Brand", "ATLAS", 54, 17, 21, white, true)
+        label("Edition", "H O N E Y   E D I T I O N", 55, 44, 10, honey, true)
+        frame(body, "Divider", px(0, 82), UDim2.new(1, 0, 0, 1), rgb(43, 50, 64))
+        label("Prompt", "Access key", 0, 99, 16, white, true)
+
+        local field = frame(body, "Field", px(0, 132), UDim2.new(1, 0, 0, 48), ink, 11)
+        local border = outline(field, line)
+        local entry = make("TextBox", field, {
+            Name = "KeyInput", ClearTextOnFocus = false, MultiLine = false, AutoLocalize = false,
+            Text = "", PlaceholderText = "Paste your key here", PlaceholderColor3 = muted,
+            TextColor3 = white, Font = Enum.Font.Gotham, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left,
+            Position = px(14, 0), Size = UDim2.new(1, -28, 1, 0), BackgroundTransparency = 1,
+        })
+        local hint = "Get Key copies the link to your clipboard."
+        local status = label("Status", hint, 0, 188, 13, muted, false)
+        local manual = make("TextBox", body, {
+            Name = "ManualLink", Text = LINK, TextEditable = false, ClearTextOnFocus = false,
+            MultiLine = false, AutoLocalize = false, Visible = false, Font = Enum.Font.Code,
+            TextSize = 15, TextColor3 = honey, BackgroundColor3 = ink, BorderSizePixel = 0,
+            Position = px(0, 216), Size = UDim2.new(1, 0, 0, 42),
+        })
+        round(manual, 10)
+        outline(manual, honey, 0.55)
+
+        local actions = frame(body, "Actions", UDim2.new(0, 0, 1, -72), UDim2.new(1, 0, 0, 48))
+        local function button(name, text, primary, color, hover)
+            local node = make("TextButton", actions, {
+                Name = name, Text = text, AutoLocalize = false, AutoButtonColor = false,
+                Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = primary and ink or white,
+                Position = primary and UDim2.new(0.43, 6, 0, 0) or px(0, 0),
+                Size = UDim2.new(primary and 0.57 or 0.43, -6, 1, 0),
+                BackgroundColor3 = color, BorderSizePixel = 0,
+            })
+            round(node, 11)
+            if not primary then outline(node, line) end
+            on(node.MouseEnter, function() animate(node, {BackgroundColor3 = hover}) end)
+            on(node.MouseLeave, function() animate(node, {BackgroundColor3 = color}) end)
+            return node
+        end
+        local get = button("GetKey", "Get Key", false, raised, rgb(49, 57, 73))
+        local check = button("CheckKey", "Check Key", true, honey, rgb(255, 208, 104))
+        check.Modal = true
+
+        local function fit()
+            local size = backdrop.AbsoluteSize
+            if size.X <= 0 or size.Y <= 0 then return end
+            local width = math.clamp(size.X - 24, 336, 428)
+            local height = manual.Visible and 350 or 296
+            stage.Size = px(width, height)
+            scale.Scale = math.max(0.01, math.min(1, (size.X - 24) / width, (size.Y - 24) / height))
+        end
+        on(backdrop:GetPropertyChangedSignal("AbsoluteSize"), fit)
+        fit()
+        animate(stage, {Position = UDim2.fromScale(0.5, 0.5)}, 0.23)
+        animate(backdrop, {BackgroundTransparency = 0.32}, 0.20)
+
+        local accepted, invalid, copying = false, false, false
+        local function feedback(message, color)
+            status.Text = message
+            status.TextColor3 = color
+        end
+        local function validate()
+            if accepted or not mounted() then return end
+            if entry.Text == KEY then
+                accepted = true
+                feedback("Key accepted.", success)
+            else
+                invalid = true
+                feedback(entry.Text == "" and "Enter your key first." or "Invalid key. Check case and spaces.", danger)
+                animate(border, {Color = danger})
+            end
+        end
+        on(check.Activated, validate)
+        if entry.ReturnPressedFromOnScreenKeyboard then on(entry.ReturnPressedFromOnScreenKeyboard, validate) end
+        on(entry.Focused, function() animate(border, {Color = honey}) end)
+        on(entry.FocusLost, function(submitted)
+            animate(border, {Color = invalid and danger or line})
+            if submitted then validate() end
+        end)
+        on(entry:GetPropertyChangedSignal("Text"), function()
+            if invalid then
+                invalid = false
+                feedback(manual.Visible and "Select and copy the link below." or hint, muted)
+                animate(border, {Color = honey})
+            end
+        end)
+        on(get.Activated, function()
+            if accepted or copying or not mounted() then return end
+            copying = true
+            local ok, result = pcall(function() return setclipboard(LINK) end)
+            copying = false
+            if accepted or not mounted() then return end
+            local copied = ok and result ~= false
+            manual.Visible = not copied
+            fit()
+            if copied then
+                feedback("Link copied. Open it in your browser.", success)
+            else
+                feedback("Select and copy the link below.", honey)
+                pcall(function()
+                    manual:CaptureFocus()
+                    manual.CursorPosition = #LINK + 1
+                    manual.SelectionStart = 1
+                end)
+            end
+        end)
+
+        -- Recheck ownership after every yield, including the one following a valid click.
+        while mounted() and not accepted do task.wait(0.05) end
+        return accepted and mounted()
+    end
+
+    local ok, accepted = pcall(show)
+    for _, connection in ipairs(connections) do connection:Disconnect() end
+    for _, tween in pairs(tweens) do tween:Cancel() end
+    if screen then screen:Destroy() end
+    return ok and accepted == true
+end
+
+end)()
+if not __atlasKeyGate() then return end
+--[[ ATLAS_KEY_GATE_END ]]
 local a={cache={}}do do local function b()
 
 const function c(d)
