@@ -10,7 +10,7 @@
   </p>
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Chris12089/atlasbss/main/script.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Norckiks/atlasbss/refs/heads/main/Atlas_1.3_Pre_Release_UpdatedUI.luau"))()
 ```
 
 </div>
